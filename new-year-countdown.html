@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Year Countdown Around the World</title>
+<meta name="claude:search" content="A New Year countdown for different countries, shown in English and the local language. Pick a country to see the time left until its own midnight. At zero, fireworks and a Happy New Year greeting appear in both languages, and a preview button shows the celebration early.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#060821;--sky2:#35205f;--gold:#ffd27a;--text:#f6f1ff;--muted:#b9b0d6;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 115%,rgba(255,130,120,.35),transparent 60%),linear-gradient(180deg,var(--sky),var(--sky2)) fixed;color:var(--text);font-family:Inter,system-ui,sans-serif;text-align:center;padding:36px 16px 170px}
+h1,h2,.num{font-family:Fraunces,Georgia,serif}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stars,.city{position:fixed;left:0;right:0;pointer-events:none;z-index:0}
+.stars{inset:0;background-image:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 120px,#cfd6ff,transparent),radial-gradient(1px 1px at 160px 60px,#fff,transparent),radial-gradient(2px 2px at 210px 170px,#ffe9b8,transparent);background-size:240px 220px;animation:twinkle 4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.35}to{opacity:.8}}
+.city{bottom:0;width:100%;height:150px}
+.win{fill:#1c1a3a;transition:fill 1.2s}
+.win.on{fill:#ffd27a;filter:drop-shadow(0 0 4px #ffb347)}
+</style>
+<div class="stars" aria-hidden="true"></div>
+<svg class="city" id="city" aria-hidden="true"></svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+<style>#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}</style>
+
+<main>
+<style>
+button{font:inherit;color:var(--text);cursor:pointer}
+#preview{font-weight:600;color:#1d1238;background:linear-gradient(90deg,#ffd27a,#ff9ec4);border:0;border-radius:999px;padding:13px 24px;box-shadow:0 10px 30px rgba(255,160,150,.3)}
+#preview:hover{filter:brightness(1.08)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:lang(ar) .eyebrow,:lang(he) .eyebrow,:lang(fa) .eyebrow,:lang(hi) .eyebrow,:lang(bn) .eyebrow,:lang(th) .eyebrow{letter-spacing:0}
+.eyebrow{color:var(--gold);font-size:.75rem;letter-spacing:.28em;text-transform:uppercase;margin-bottom:14px}
+#picker{position:relative;max-width:420px;margin:0 auto 34px;text-align:start;z-index:5}
+#search{width:100%;font:inherit;font-size:1rem;color:var(--text);background:rgba(20,18,55,.75);border:1px solid var(--line);border-radius:16px;padding:15px 48px;text-align:start;backdrop-filter:blur(12px)}
+#search::placeholder{color:var(--muted)}
+#search:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,210,122,.18)}
+#picker svg{z-index:1;position:absolute;inset-inline-start:17px;top:18px;pointer-events:none;color:var(--gold)}
+#toggle{position:absolute;inset-inline-end:6px;top:7px;width:40px;height:40px;border:0;background:none;padding:0}
+#list{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:300px;overflow-y:auto;list-style:none;padding:6px;background:#19163f;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#list li{display:flex;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:10px;cursor:pointer}
+#list li.active{background:rgba(255,255,255,.1)}
+#list li[aria-selected="true"]{color:var(--gold);font-weight:600}
+#list li.none{color:var(--muted);cursor:default}
+</style>
+<p class="eyebrow" id="eyebrow"></p>
+<div id="picker">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+  <input id="search" type="text" role="combobox" aria-label="Search for a country" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="Search for a country…" autocomplete="off">
+  <button id="toggle" type="button" aria-label="Show all countries" tabindex="-1">▾</button>
+  <ul id="list" role="listbox" hidden></ul>
+</div>
+
+<style>
+h1{font-size:clamp(1.7rem,6vw,2.8rem);line-height:1.25}
+h1{background:linear-gradient(90deg,#fff,#ffd27a,#ff9ec4);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.3rem,4.5vw,2rem);font-weight:400;color:var(--gold);margin-top:6px;line-height:1.5}
+#where{display:inline-block;color:var(--muted);margin-top:14px;font-size:.9rem;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 16px}
+</style>
+<header>
+  <h1 id="title"></h1>
+  <p id="where"></p>
+</header>
+
+<style>
+#clock{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:30px 0}
+.unit{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:20px;padding:20px 4px;backdrop-filter:blur(10px);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.num{display:block;font-size:clamp(2rem,10vw,4.2rem);font-weight:700;font-variant-numeric:tabular-nums}
+.en{display:block;font-size:clamp(.75rem,2.8vw,1rem)}
+.loc{display:block;font-size:clamp(.8rem,3vw,1.1rem);color:var(--gold);margin-top:4px}
+#party{margin:36px 0}
+#party p{font-family:Fraunces,Georgia,serif;font-size:clamp(2.2rem,10vw,4.6rem);font-weight:700;line-height:1.3;text-shadow:0 0 24px rgba(255,210,122,.6);animation:pop .8s ease-out both}
+#party p{color:var(--gold)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+[hidden]{display:none!important}
+</style>
+<section id="clock"></section>
+<style>
+.num.flip{animation:flip .45s ease-out}
+@keyframes flip{from{opacity:0;transform:translateY(-35%) scale(.8)}to{opacity:1;transform:none}}
+.hurry .unit{animation:heart 1s ease-out infinite;border-color:var(--gold)}
+@keyframes heart{0%{box-shadow:0 0 34px rgba(255,210,122,.85);transform:scale(1.04)}100%{box-shadow:0 0 0 rgba(255,210,122,0);transform:none}}
+#finale{position:fixed;inset:0;z-index:3;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle,hsla(var(--hue),90%,45%,.55),rgba(6,8,33,.93) 68%)}
+#finale b,#finale i{grid-area:1/1}
+#finale b{font:700 min(62vw,52vh)/1 Fraunces,Georgia,serif;color:#fff;text-shadow:0 0 30px hsl(var(--hue),100%,65%),0 0 90px hsl(var(--hue),100%,55%);animation:slam .9s cubic-bezier(.2,1.6,.4,1) both}
+#finale i{width:60vmin;height:60vmin;border-radius:50%;border:6px solid hsl(var(--hue),100%,70%);animation:ring .95s ease-out both}
+@keyframes slam{from{opacity:0;transform:scale(2.6) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes ring{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(2.1)}}
+body.shake main{animation:shake .4s}
+@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+</style>
+<div id="finale" hidden aria-hidden="true"></div>
+<section id="party" hidden aria-live="polite">
+  <p id="greet"></p>
+</section>
+
+<button id="preview"></button>
+<style>
+#sound{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:16px}
+#sound button,#sound label{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 16px}
+#sound input[type=number]{width:52px;font:inherit;color:var(--text);background:none;border:0;border-bottom:1px solid var(--gold);text-align:center}
+#video{color:#1d1238;background:var(--gold);border-radius:999px;padding:10px 18px;font-weight:600;text-decoration:none}
+#song{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mute.wait,#song.wait{border-color:var(--gold);animation:nudge 1s ease-in-out infinite alternate}
+@keyframes nudge{to{transform:scale(1.15)}}
+</style>
+<div id="sound">
+  <button id="mute" type="button" aria-label="Sound on or off">🔊</button>
+  <button id="song" type="button" aria-label="Choose your own song">🎵 ＋</button>
+  <label id="startBox" hidden>⏩ <input id="startAt" type="number" min="0" step="1" value="43" aria-label="Start the song at this second"> – <input id="endAt" type="number" min="1" step="1" value="80" aria-label="Stop the song at this second"> <span id="startUnit"></span></label>
+  <input id="file" type="file" accept="audio/*" hidden>
+  <a id="video" href="https://youtu.be/iDUdaLj0PHc?t=43" target="_blank" rel="noopener" hidden>▶ ABBA – Happy New Year (YouTube)</a>
+</div>
+</main>
+
+<script>
+// lang|page heading|search hint|preview|back|nothing found|preview tag|midnight|countdown title ({y} = year)|greeting
+const TEXT = `
+en|New Year Around the World|Search a country or city…|▶ Preview the celebration|✕ Back to the countdown|Nothing found|PREVIEW|Midnight|Countdown to {y}|Happy New Year!
+ar|رأس السنة حول العالم|ابحث عن بلد أو مدينة…|▶ معاينة الاحتفال|✕ العودة إلى العد التنازلي|لا توجد نتائج|معاينة|منتصف الليل|العد التنازلي لعام {y}|سنة جديدة سعيدة!
+fr|Le Nouvel An dans le monde|Rechercher un pays ou une ville…|▶ Aperçu de la fête|✕ Retour au compte à rebours|Aucun résultat|APERÇU|Minuit|Compte à rebours jusqu’à {y}|Bonne année !
+es|Año Nuevo en el mundo|Buscar un país o ciudad…|▶ Ver la celebración|✕ Volver a la cuenta atrás|Sin resultados|VISTA PREVIA|Medianoche|Cuenta atrás para {y}|¡Feliz Año Nuevo!
+pt|Ano Novo pelo mundo|Pesquisar país ou cidade…|▶ Ver a comemoração|✕ Voltar à contagem|Nada encontrado|PRÉVIA|Meia-noite|Contagem regressiva para {y}|Feliz Ano Novo!
+de|Neujahr rund um die Welt|Land oder Stadt suchen…|▶ Feier ansehen|✕ Zurück zum Countdown|Nichts gefunden|VORSCHAU|Mitternacht|Countdown bis {y}|Frohes neues Jahr!
+it|Capodanno nel mondo|Cerca un paese o una città…|▶ Anteprima della festa|✕ Torna al conto alla rovescia|Nessun risultato|ANTEPRIMA|Mezzanotte|Conto alla rovescia per il {y}|Buon anno!
+nl|Nieuwjaar over de hele wereld|Zoek een land of stad…|▶ Bekijk het feest|✕ Terug naar het aftellen|Niets gevonden|VOORBEELD|Middernacht|Aftellen tot {y}|Gelukkig Nieuwjaar!
+sv|Nyår runt om i världen|Sök land eller stad…|▶ Förhandsvisa firandet|✕ Tillbaka till nedräkningen|Inget hittades|FÖRHANDSVISNING|Midnatt|Nedräkning till {y}|Gott nytt år!
+nb|Nyttår verden rundt|Søk etter land eller by…|▶ Forhåndsvis feiringen|✕ Tilbake til nedtellingen|Ingen treff|FORHÅNDSVISNING|Midnatt|Nedtelling til {y}|Godt nytt år!
+da|Nytår verden rundt|Søg efter land eller by…|▶ Se festen|✕ Tilbage til nedtællingen|Intet fundet|FORHÅNDSVISNING|Midnat|Nedtælling til {y}|Godt nytår!
+fi|Uusivuosi ympäri maailmaa|Etsi maata tai kaupunkia…|▶ Esikatsele juhlaa|✕ Takaisin laskuriin|Ei tuloksia|ESIKATSELU|Keskiyö|Lähtölaskenta vuoteen {y}|Hyvää uutta vuotta!
+pl|Nowy Rok na świecie|Szukaj kraju lub miasta…|▶ Zobacz świętowanie|✕ Wróć do odliczania|Nic nie znaleziono|PODGLĄD|Północ|Odliczanie do {y} roku|Szczęśliwego Nowego Roku!
+cs|Nový rok ve světě|Hledat zemi nebo město…|▶ Náhled oslavy|✕ Zpět k odpočtu|Nic nenalezeno|NÁHLED|Půlnoc|Odpočet do roku {y}|Šťastný nový rok!
+sk|Nový rok vo svete|Hľadať krajinu alebo mesto…|▶ Ukážka oslavy|✕ Späť k odpočtu|Nič sa nenašlo|UKÁŽKA|Polnoc|Odpočítavanie do roku {y}|Šťastný nový rok!
+sl|Novo leto po svetu|Poišči državo ali mesto…|▶ Predogled praznovanja|✕ Nazaj na odštevanje|Ni zadetkov|PREDOGLED|Polnoč|Odštevanje do leta {y}|Srečno novo leto!
+hr|Nova godina u svijetu|Pretraži državu ili grad…|▶ Pogledaj slavlje|✕ Natrag na odbrojavanje|Nema rezultata|PREGLED|Ponoć|Odbrojavanje do {y}.|Sretna Nova godina!
+sr|Nova godina u svetu|Pretražite državu ili grad…|▶ Pogledaj slavlje|✕ Nazad na odbrojavanje|Nema rezultata|PREGLED|Ponoć|Odbrojavanje do {y}.|Srećna Nova godina!
+ro|Anul Nou în lume|Caută o țară sau un oraș…|▶ Previzualizează petrecerea|✕ Înapoi la numărătoare|Nimic găsit|PREVIZUALIZARE|Miezul nopții|Numărătoare inversă până în {y}|La mulți ani!
+bg|Нова година по света|Търсене на държава или град…|▶ Преглед на празненството|✕ Обратно към отброяването|Няма резултати|ПРЕГЛЕД|Полунощ|Отброяване до {y} г.|Честита Нова година!
+el|Πρωτοχρονιά στον κόσμο|Αναζήτηση χώρας ή πόλης…|▶ Προεπισκόπηση γιορτής|✕ Πίσω στην αντίστροφη μέτρηση|Δεν βρέθηκε τίποτα|ΠΡΟΕΠΙΣΚΟΠΗΣΗ|Μεσάνυχτα|Αντίστροφη μέτρηση για το {y}|Καλή χρονιά!
+tr|Dünyada Yılbaşı|Ülke veya şehir ara…|▶ Kutlamayı önizle|✕ Geri sayıma dön|Sonuç yok|ÖNİZLEME|Gece yarısı|{y} yılına geri sayım|Mutlu yıllar!
+ru|Новый год по всему миру|Поиск страны или города…|▶ Посмотреть праздник|✕ Вернуться к отсчёту|Ничего не найдено|ПРОСМОТР|Полночь|Обратный отсчёт до {y} года|С Новым годом!
+uk|Новий рік у світі|Пошук країни або міста…|▶ Переглянути свято|✕ Назад до відліку|Нічого не знайдено|ПЕРЕГЛЯД|Північ|Зворотний відлік до {y} року|З Новим роком!
+et|Uusaasta üle maailma|Otsi riiki või linna…|▶ Vaata pidu|✕ Tagasi loenduse juurde|Midagi ei leitud|EELVAADE|Kesköö|Pöördloendus aastani {y}|Head uut aastat!
+lv|Jaungads pasaulē|Meklēt valsti vai pilsētu…|▶ Apskatīt svinības|✕ Atpakaļ pie atskaites|Nekas nav atrasts|PRIEKŠSKATĪJUMS|Pusnakts|Atskaite līdz {y}. gadam|Laimīgu Jauno gadu!
+lt|Naujieji metai pasaulyje|Ieškoti šalies ar miesto…|▶ Peržiūrėti šventę|✕ Grįžti į atskaitą|Nieko nerasta|PERŽIŪRA|Vidurnaktis|Atgalinė atskaita iki {y} m.|Laimingų Naujųjų metų!
+hu|Újév a világban|Ország vagy város keresése…|▶ Ünneplés előnézete|✕ Vissza a visszaszámláláshoz|Nincs találat|ELŐNÉZET|Éjfél|Visszaszámlálás {y}-ig|Boldog új évet!
+he|השנה החדשה בעולם|חיפוש מדינה או עיר…|▶ תצוגה מקדימה של החגיגה|✕ חזרה לספירה לאחור|לא נמצאו תוצאות|תצוגה מקדימה|חצות|ספירה לאחור לשנת {y}|שנה טובה!
+fa|سال نو در سراسر جهان|جستجوی کشور یا شهر…|▶ پیش‌نمایش جشن|✕ بازگشت به شمارش معکوس|چیزی پیدا نشد|پیش‌نمایش|نیمه‌شب|شمارش معکوس تا {y}|سال نو مبارک!
+hi|दुनिया भर में नया साल|देश या शहर खोजें…|▶ जश्न की झलक देखें|✕ उलटी गिनती पर लौटें|कुछ नहीं मिला|झलक|आधी रात|{y} की उलटी गिनती|नव वर्ष की शुभकामनाएँ!
+bn|বিশ্বজুড়ে নববর্ষ|দেশ বা শহর খুঁজুন…|▶ উদযাপন দেখুন|✕ কাউন্টডাউনে ফিরুন|কিছু পাওয়া যায়নি|প্রিভিউ|মধ্যরাত|{y} সালের কাউন্টডাউন|শুভ নববর্ষ!
+th|ปีใหม่ทั่วโลก|ค้นหาประเทศหรือเมือง…|▶ ดูตัวอย่างการฉลอง|✕ กลับไปนับถอยหลัง|ไม่พบข้อมูล|ตัวอย่าง|เที่ยงคืน|นับถอยหลังสู่ปี {y}|สวัสดีปีใหม่!
+vi|Năm mới khắp thế giới|Tìm quốc gia hoặc thành phố…|▶ Xem trước lễ mừng|✕ Quay lại đếm ngược|Không tìm thấy|XEM TRƯỚC|Nửa đêm|Đếm ngược đến năm {y}|Chúc mừng năm mới!
+id|Tahun Baru di Seluruh Dunia|Cari negara atau kota…|▶ Lihat perayaan|✕ Kembali ke hitung mundur|Tidak ditemukan|PRATINJAU|Tengah malam|Hitung mundur menuju {y}|Selamat Tahun Baru!
+ms|Tahun Baharu di Seluruh Dunia|Cari negara atau bandar…|▶ Lihat sambutan|✕ Kembali ke kiraan detik|Tiada hasil|PRATONTON|Tengah malam|Kiraan detik ke {y}|Selamat Tahun Baharu!
+sw|Mwaka Mpya duniani kote|Tafuta nchi au jiji…|▶ Tazama sherehe|✕ Rudi kwenye hesabu|Hakuna kilichopatikana|ONYESHO|Usiku wa manane|Kuhesabu hadi {y}|Heri ya Mwaka Mpya!
+zh|世界各地迎新年|搜索国家或城市…|▶ 预览庆祝效果|✕ 返回倒计时|未找到结果|预览|午夜|{y}年倒计时|新年快乐！
+ja|世界の新年|国や都市を検索…|▶ お祝いをプレビュー|✕ カウントダウンに戻る|見つかりません|プレビュー|午前0時|{y}年へのカウントダウン|明けましておめでとうございます！
+ko|세계의 새해|국가 또는 도시 검색…|▶ 축하 미리보기|✕ 카운트다운으로 돌아가기|결과가 없습니다|미리보기|자정|{y}년 카운트다운|새해 복 많이 받으세요!`;
+
+const UI = {};
+TEXT.trim().split('\n').forEach(line => {
+  const [l,eyebrow,search,preview,back,none,tag,midnight,title,greet] = line.split('|');
+  UI[l] = {eyebrow,search,preview,back,none,tag,midnight,title,greet};
+});
+
+// region code | language | time zone | capital as written in that language | other spellings
+const DATA = `
+AF|fa|Asia/Kabul|کابل|Kabul
+AL|en|Europe/Tirane|Tiranë|Tirana
+DZ|ar|Africa/Algiers|الجزائر|Algiers
+AD|es|Europe/Andorra|Andorra la Vella
+AO|pt|Africa/Luanda|Luanda
+AG|en|America/Antigua|Saint John's
+AR|es|America/Argentina/Buenos_Aires|Buenos Aires
+AM|en|Asia/Yerevan|Yerevan
+AU|en|Australia/Sydney|Canberra
+AT|de|Europe/Vienna|Wien|Vienna
+AZ|en|Asia/Baku|Baku
+BS|en|America/Nassau|Nassau
+BH|ar|Asia/Bahrain|المنامة|Manama
+BD|bn|Asia/Dhaka|ঢাকা|Dhaka
+BB|en|America/Barbados|Bridgetown
+BY|ru|Europe/Minsk|Минск|Minsk
+BE|nl|Europe/Brussels|Brussel|Brussels|Bruxelles
+BZ|en|America/Belize|Belmopan
+BJ|fr|Africa/Porto-Novo|Porto-Novo
+BT|en|Asia/Thimphu|Thimphu
+BO|es|America/La_Paz|La Paz|Sucre
+BA|sr-Latn|Europe/Sarajevo|Sarajevo
+BW|en|Africa/Gaborone|Gaborone
+BR|pt-BR|America/Sao_Paulo|Brasília
+BN|ms|Asia/Brunei|Bandar Seri Begawan
+BG|bg|Europe/Sofia|София|Sofia
+BF|fr|Africa/Ouagadougou|Ouagadougou
+BI|fr|Africa/Bujumbura|Gitega|Bujumbura
+CV|pt|Atlantic/Cape_Verde|Praia
+KH|en|Asia/Phnom_Penh|Phnom Penh
+CM|fr|Africa/Douala|Yaoundé
+CA|en|America/Toronto|Ottawa
+CF|fr|Africa/Bangui|Bangui
+TD|fr|Africa/Ndjamena|N'Djamena
+CL|es|America/Santiago|Santiago
+CN|zh-CN|Asia/Shanghai|北京|Beijing|Pékin|بكين
+CO|es|America/Bogota|Bogotá
+KM|ar|Indian/Comoro|موروني|Moroni
+CG|fr|Africa/Brazzaville|Brazzaville
+CD|fr|Africa/Kinshasa|Kinshasa
+CR|es|America/Costa_Rica|San José
+CI|fr|Africa/Abidjan|Yamoussoukro|Abidjan
+HR|hr|Europe/Zagreb|Zagreb
+CU|es|America/Havana|La Habana|Havana
+CY|el|Asia/Nicosia|Λευκωσία|Nicosia
+CZ|cs|Europe/Prague|Praha|Prague
+DK|da|Europe/Copenhagen|København|Copenhagen
+DJ|fr|Africa/Djibouti|Djibouti
+DM|en|America/Dominica|Roseau
+DO|es|America/Santo_Domingo|Santo Domingo
+EC|es|America/Guayaquil|Quito
+EG|ar|Africa/Cairo|القاهرة|Cairo|Le Caire
+SV|es|America/El_Salvador|San Salvador
+GQ|es|Africa/Malabo|Malabo
+ER|en|Africa/Asmara|Asmara
+EE|et|Europe/Tallinn|Tallinn
+SZ|en|Africa/Mbabane|Mbabane
+ET|en|Africa/Addis_Ababa|Addis Ababa
+FJ|en|Pacific/Fiji|Suva
+FI|fi|Europe/Helsinki|Helsinki
+FR|fr|Europe/Paris|Paris|باريس|パリ
+GA|fr|Africa/Libreville|Libreville
+GM|en|Africa/Banjul|Banjul
+GE|en|Asia/Tbilisi|Tbilisi
+DE|de|Europe/Berlin|Berlin|برلين
+GH|en|Africa/Accra|Accra
+GR|el|Europe/Athens|Αθήνα|Athens|Athènes|أثينا
+GD|en|America/Grenada|Saint George's
+GT|es|America/Guatemala|Ciudad de Guatemala|Guatemala City
+GN|fr|Africa/Conakry|Conakry
+GW|pt|Africa/Bissau|Bissau
+GY|en|America/Guyana|Georgetown
+HT|fr|America/Port-au-Prince|Port-au-Prince
+HN|es|America/Tegucigalpa|Tegucigalpa
+HU|hu|Europe/Budapest|Budapest
+IS|en|Atlantic/Reykjavik|Reykjavík
+IN|hi|Asia/Kolkata|नई दिल्ली|New Delhi|Delhi
+ID|id|Asia/Jakarta|Jakarta
+IR|fa|Asia/Tehran|تهران|Tehran
+IQ|ar|Asia/Baghdad|بغداد|Baghdad
+IE|en|Europe/Dublin|Dublin
+IL|he|Asia/Jerusalem|ירושלים|Jerusalem
+IT|it|Europe/Rome|Roma|Rome|روما
+JM|en|America/Jamaica|Kingston
+JP|ja|Asia/Tokyo|東京|Tokyo|طوكيو
+JO|ar|Asia/Amman|عمّان|Amman
+KZ|ru|Asia/Almaty|Астана|Astana
+KE|sw|Africa/Nairobi|Nairobi
+KI|en|Pacific/Tarawa|Tarawa
+KW|ar|Asia/Kuwait|مدينة الكويت|Kuwait City
+KG|ru|Asia/Bishkek|Бишкек|Bishkek
+LA|en|Asia/Vientiane|Vientiane
+LV|lv|Europe/Riga|Rīga|Riga
+LB|ar|Asia/Beirut|بيروت|Beirut|Beyrouth
+LS|en|Africa/Maseru|Maseru
+LR|en|Africa/Monrovia|Monrovia
+LY|ar|Africa/Tripoli|طرابلس|Tripoli
+LI|de|Europe/Vaduz|Vaduz
+LT|lt|Europe/Vilnius|Vilnius
+LU|fr|Europe/Luxembourg|Luxembourg
+MG|fr|Indian/Antananarivo|Antananarivo
+MW|en|Africa/Blantyre|Lilongwe
+MY|ms|Asia/Kuala_Lumpur|Kuala Lumpur
+MV|en|Indian/Maldives|Malé
+ML|fr|Africa/Bamako|Bamako
+MT|en|Europe/Malta|Valletta
+MH|en|Pacific/Majuro|Majuro
+MR|ar|Africa/Nouakchott|نواكشوط|Nouakchott
+MU|en|Indian/Mauritius|Port Louis
+MX|es-MX|America/Mexico_City|Ciudad de México|Mexico City
+FM|en|Pacific/Pohnpei|Palikir
+MD|ro|Europe/Chisinau|Chișinău
+MC|fr|Europe/Monaco|Monaco
+MN|en|Asia/Ulaanbaatar|Ulaanbaatar
+ME|sr-Latn|Europe/Podgorica|Podgorica
+MA|ar|Africa/Casablanca|الرباط|Rabat
+MZ|pt|Africa/Maputo|Maputo
+MM|en|Asia/Yangon|Naypyidaw
+NA|en|Africa/Windhoek|Windhoek
+NR|en|Pacific/Nauru|Yaren
+NP|en|Asia/Kathmandu|Kathmandu
+NL|nl|Europe/Amsterdam|Amsterdam
+NZ|en|Pacific/Auckland|Wellington
+NI|es|America/Managua|Managua
+NE|fr|Africa/Niamey|Niamey
+NG|en|Africa/Lagos|Abuja
+KP|ko|Asia/Pyongyang|평양|Pyongyang
+MK|en|Europe/Skopje|Skopje
+NO|nb|Europe/Oslo|Oslo
+OM|ar|Asia/Muscat|مسقط|Muscat
+PK|en|Asia/Karachi|Islamabad
+PW|en|Pacific/Palau|Ngerulmud
+PS|ar|Asia/Hebron|القدس|Jerusalem
+PA|es|America/Panama|Ciudad de Panamá|Panama City
+PG|en|Pacific/Port_Moresby|Port Moresby
+PY|es|America/Asuncion|Asunción
+PE|es|America/Lima|Lima
+PH|en|Asia/Manila|Manila
+PL|pl|Europe/Warsaw|Warszawa|Warsaw
+PT|pt|Europe/Lisbon|Lisboa|Lisbon
+QA|ar|Asia/Qatar|الدوحة|Doha
+RO|ro|Europe/Bucharest|București|Bucharest
+RU|ru|Europe/Moscow|Москва|Moscow|Moscou|موسكو
+RW|en|Africa/Kigali|Kigali
+KN|en|America/St_Kitts|Basseterre
+LC|en|America/St_Lucia|Castries
+VC|en|America/St_Vincent|Kingstown
+WS|en|Pacific/Apia|Apia
+SM|it|Europe/San_Marino|San Marino
+ST|pt|Africa/Sao_Tome|São Tomé
+SA|ar|Asia/Riyadh|الرياض|Riyadh
+SN|fr|Africa/Dakar|Dakar
+RS|sr-Latn|Europe/Belgrade|Beograd|Belgrade
+SC|en|Indian/Mahe|Victoria
+SL|en|Africa/Freetown|Freetown
+SG|en|Asia/Singapore|Singapore
+SK|sk|Europe/Bratislava|Bratislava
+SI|sl|Europe/Ljubljana|Ljubljana
+SB|en|Pacific/Guadalcanal|Honiara
+SO|ar|Africa/Mogadishu|مقديشو|Mogadishu
+ZA|en|Africa/Johannesburg|Pretoria
+KR|ko|Asia/Seoul|서울|Seoul|Séoul
+SS|en|Africa/Juba|Juba
+ES|es|Europe/Madrid|Madrid|مدريد
+LK|en|Asia/Colombo|Colombo
+SD|ar|Africa/Khartoum|الخرطوم|Khartoum
+SR|nl|America/Paramaribo|Paramaribo
+SE|sv|Europe/Stockholm|Stockholm
+CH|de|Europe/Zurich|Bern
+SY|ar|Asia/Damascus|دمشق|Damascus
+TJ|ru|Asia/Dushanbe|Душанбе|Dushanbe
+TZ|sw|Africa/Dar_es_Salaam|Dodoma
+TH|th|Asia/Bangkok|กรุงเทพมหานคร|Bangkok
+TL|pt|Asia/Dili|Díli
+TG|fr|Africa/Lome|Lomé
+TO|en|Pacific/Tongatapu|Nuku'alofa
+TT|en|America/Port_of_Spain|Port of Spain
+TN|ar|Africa/Tunis|تونس العاصمة|Tunis
+TR|tr|Europe/Istanbul|Ankara
+TM|ru|Asia/Ashgabat|Ашхабад|Ashgabat
+TV|en|Pacific/Funafuti|Funafuti
+UG|en|Africa/Kampala|Kampala
+UA|uk|Europe/Kiev|Київ|Kyiv|Kiev
+AE|ar|Asia/Dubai|أبو ظبي|Abu Dhabi
+GB|en|Europe/London|London|Londres|Londra|لندن|ロンドン|伦敦|Лондон|런던|Λονδίνο|लंदन
+US|en|America/New_York|Washington|Washington DC
+UY|es|America/Montevideo|Montevideo
+UZ|ru|Asia/Tashkent|Ташкент|Tashkent
+VU|en|Pacific/Efate|Port Vila
+VA|it|Europe/Vatican|Città del Vaticano|Vatican City
+VE|es|America/Caracas|Caracas
+VN|vi|Asia/Ho_Chi_Minh|Hà Nội|Hanoi
+YE|ar|Asia/Aden|صنعاء|Sanaa
+ZM|en|Africa/Lusaka|Lusaka
+ZW|en|Africa/Harare|Harare`;
+
+// more cities: region code | time zone if different from the capital's | local name | other spellings
+const MORE = `
+LB||صيدا|Sidon|Saida
+LB||طرابلس الشام|Tripoli Lebanon
+FR||Lyon
+FR||Marseille
+FR||Nice
+ES||Barcelona|Barcelone
+DE||München|Munich
+DE||Hamburg
+IT||Milano|Milan
+IT||Venezia|Venice|Venise
+TR||İstanbul|إسطنبول
+RU||Санкт-Петербург|Saint Petersburg
+IN||मुंबई|Mumbai
+CN||上海|Shanghai
+JP||大阪|Osaka
+BR||São Paulo
+BR||Rio de Janeiro|Rio
+MX|America/Cancun|Cancún
+GB||Manchester
+US||New York|نيويورك
+US|America/Chicago|Chicago
+US|America/Los_Angeles|Los Angeles
+US||Miami
+CA||Toronto
+CA||Montreal|Montréal
+CA|America/Vancouver|Vancouver
+AU||Sydney
+AU||Melbourne
+EG||الإسكندرية|Alexandria
+AE||دبي|Dubai|Dubaï
+CH||Zürich|Zurich
+CH||Genève|Geneva
+ZA||Cape Town
+MA||الدار البيضاء|Casablanca
+NG||Lagos
+NZ||Auckland
+PK||Karachi
+SA||جدة|Jeddah`;
+
+// the country a language name picks when typed in the search box
+const MAIN = {en:'GB',ar:'LB',fr:'FR',es:'ES',pt:'PT',de:'DE',it:'IT',nl:'NL',ru:'RU',zh:'CN',ko:'KR',ms:'MY',sr:'RS',ro:'RO',el:'GR',sw:'TZ',fa:'IR'};
+const FIXED = {PS:{en:'Palestine',ar:'فلسطين',fr:'Palestine',es:'Palestina'}};
+const SEARCH_LANGS = Object.keys(UI);
+const base = l => l.split('-')[0];
+const cache = {};
+function displayName(lang, type, code){
+  const k = lang+type;
+  cache[k] ||= new Intl.DisplayNames([lang],{type});
+  return cache[k].of(code);
+}
+const countryName = (c, lang) => FIXED[c.code]?.[base(lang)] || displayName(lang,'region',c.code);
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f]/g,'').replace(/’/g,"'").toLowerCase();
+const slug = names => plain(names.find(n => /^[a-z .'-]+$/.test(plain(n))) || names[0]).replace(/[^a-z]+/g,'-');
+const rows = text => text.trim().split('\n').map(l => l.split('|'));
+
+const C = [], PLACES = [];
+rows(DATA).forEach(([code,lang,tz,...cities]) => {
+  const c = {code,lang,tz,cityName:cities[0]};
+  c.id = slug([countryName(c,'en')]);
+  c.countryId = c.id;
+  const names = SEARCH_LANGS.map(l => countryName(c,l));
+  if(MAIN[base(lang)] === code || (!MAIN[base(lang)] && UI[base(lang)])){
+    SEARCH_LANGS.forEach(l => names.push(displayName(l,'language',base(lang))));
+  }
+  c.names = [...new Set(names.map(plain))];
+  C.push(c);
+  PLACES.push({...c, id:'city-'+slug(cities)+(PLACES.some(p=>p.id==='city-'+slug(cities))?'-'+code.toLowerCase():''), isCity:true, names:cities.map(plain)});
+});
+rows(MORE).forEach(([code,tz,...cities]) => {
+  const c = C.find(x => x.code===code);
+  PLACES.push({...c, id:'city-'+slug(cities), tz:tz||c.tz, cityName:cities[0], isCity:true, names:cities.map(plain)});
+});
+
+const words = () => UI[base(current.lang)];
+const labelOf = e => e.isCity ? e.cityName : countryName(e,current.lang);
+const $ = id => document.getElementById(id);
+const UNITS = ['day','hour','minute','second'];
+let current, previewEnd = null, partying = false;
+
+function localParts(tz, t){
+  const f = new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+  const o = {};
+  f.formatToParts(t).forEach(p => o[p.type] = +p.value);
+  return o;
+}
+function offset(tz, t){
+  const p = localParts(tz, t);
+  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second) - Math.floor(t/1000)*1000;
+}
+function midnight(tz, year){
+  const g = Date.UTC(year,0,1);
+  return g - offset(tz, g - offset(tz, g));
+}
+function label(lang, unit, n){
+  try{
+    return new Intl.NumberFormat(lang,{style:'unit',unit,unitDisplay:'long',numberingSystem:'latn'})
+      .formatToParts(n).filter(p=>p.type==='unit').map(p=>p.value).join(' ');
+  }catch(e){ return unit; }
+}
+
+$('clock').innerHTML = UNITS.map(u=>`<div class="unit"><span class="num" id="n-${u}">00</span><span class="loc" id="l-${u}"></span></div>`).join('');
+const box = $('search'), list = $('list');
+let shown = [], active = 0;
+function render(query){
+  const q = plain(query.trim());
+  const rank = e => e.names.includes(q) ? 0 : e.names.some(n=>n.startsWith(q)) ? 1 : 2;
+  shown = q ? [...C,...PLACES].filter(e => e.names.some(n => n.includes(q))) : [...C];
+  shown.sort((a,b)=>(q ? rank(a)-rank(b) : 0) || labelOf(a).localeCompare(labelOf(b), current.lang));
+  active = Math.max(0, Math.min(active, shown.length-1));
+  list.innerHTML = shown.length ? shown.map((c,i)=>`<li role="option" id="o-${c.id}" data-id="${c.id}" aria-selected="${c.id===current.id}" class="${i===active?'active':''}"><span>${labelOf(c)}${c.isCity ? ` · ${countryName(c,current.lang)}` : ""}</span></li>`).join('') : `<li class="none">${words().none}</li>`;
+  if(shown.length) box.setAttribute('aria-activedescendant','o-'+shown[active].id);
+  else box.removeAttribute('aria-activedescendant');
+}
+function open(query=''){
+  active = 0;
+  render(query);
+  if(!query){ active = Math.max(0, shown.findIndex(e=>e.id===current.countryId)); render(query); } list.hidden = false; box.setAttribute('aria-expanded','true');
+  list.querySelector('.active')?.scrollIntoView({block:'nearest'});
+}
+function close(){
+  list.hidden = true; box.setAttribute('aria-expanded','false');
+  box.removeAttribute('aria-activedescendant'); box.value = labelOf(current);
+}
+function choose(c){
+  select(c); history.replaceState(null,'','#'+c.id); close(); box.blur();
+}
+box.onfocus = box.onclick = () => { if(list.hidden){ box.select(); open(); } };
+box.oninput = e => {
+  open(box.value);
+  if(e.isComposing) return;
+  const q = plain(box.value.trim());
+  const exact = [...C,...PLACES].filter(e => e.names.includes(q));
+  const longer = [...C,...PLACES].some(e => !e.names.includes(q) && e.names.some(n => n.startsWith(q)));
+  if(exact.length===1 && !longer) choose(exact[0]);
+};
+box.onblur = close;
+box.onkeydown = e => {
+  if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+    e.preventDefault();
+    if(list.hidden) return open();
+    if(!shown.length) return;
+    active = (active + (e.key==='ArrowDown'?1:-1) + shown.length) % shown.length;
+    render(box.value===labelOf(current) ? '' : box.value);
+    list.querySelector('.active').scrollIntoView({block:'nearest'});
+  } else if(e.key==='Enter' && !list.hidden && shown[active]) choose(shown[active]);
+  else if(e.key==='Escape') close();
+};
+list.onmousedown = e => e.preventDefault(); // keep focus while clicking or scrolling
+list.onclick = e => { const li = e.target.closest('li[data-id]'); if(li) choose(shown.find(c=>c.id===li.dataset.id)); };
+$('toggle').onmousedown = e => e.preventDefault();
+$('toggle').onclick = () => { if(list.hidden){ box.focus(); if(list.hidden) open(); } else close(); };
+
+function select(c){
+  current = c; previewEnd = null; partying = false; spoken = null; window.speechSynthesis?.cancel(); stopGroup(); stopShow();
+  document.documentElement.lang = c.lang;
+  document.documentElement.dir = ['ar','he','fa'].includes(base(c.lang)) ? 'rtl' : 'ltr';
+  const w = words();
+  $('eyebrow').textContent = w.eyebrow;
+  box.value = labelOf(c);
+  box.placeholder = w.search;
+  box.setAttribute('aria-label', w.search);
+  $('toggle').setAttribute('aria-label', w.search);
+  $('greet').textContent = w.greet;
+  $('startUnit').textContent = label(c.lang,'second',+$('startAt').value);
+  tick();
+}
+
+function tick(){
+  const now = Date.now(), p = localParts(current.tz, now);
+  const newYearsDay = p.month===1 && p.day===1;
+  const year = newYearsDay ? p.year : p.year+1;
+  const target = previewEnd || midnight(current.tz, year);
+  const left = Math.max(0, Math.ceil((target-now)/1000));
+  const done = previewEnd ? left===0 : newYearsDay;
+
+  $('title').textContent = done ? String(year) : words().title.replace('{y}',year);
+  document.title = words().title.replace('{y}',year);
+  $('where').textContent = `${countryName(current,current.lang)} · ${words().midnight}: ${current.cityName}` + (previewEnd ? ` · ${words().tag}` : '');
+  $('clock').hidden = done; $('party').hidden = !done;
+
+  const values = {day:Math.floor(left/86400),hour:Math.floor(left/3600)%24,minute:Math.floor(left/60)%60,second:left%60};
+  UNITS.forEach(u=>{
+    const el = $('n-'+u), text = String(values[u]).padStart(2,'0');
+    if(el.textContent !== text){ el.textContent = text; el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); }
+    $('l-'+u).textContent = label(current.lang,u,values[u]);
+  });
+  if(!done && left>0 && left<=10 && left!==spoken) say(left);
+  if(done && spoken===1){ say(0); if(!hasGroup || group.paused){ beep(1320, .7); crowd(.5, 4); } }
+  finale(left, done);
+  if(done && !partying){ partying = true; startShow(); startMusic(); }
+  if(!done && partying){ partying = false; stopShow(); }
+  $('preview').textContent = words()[previewEnd ? 'back' : 'preview'];
+}
+$('preview').onclick = () => {
+  if(previewEnd) select(current);
+  else { previewEnd = Date.now()+10000; tick(); }
+};
+
+/* houses with lit windows, drawn to fit the screen width */
+function drawCity(){
+  const width = innerWidth, H0 = 150;
+  let x = 0, i = 0, out = '';
+  while(x < width){
+    const w = [46,58,40,64,50][i%5], h = [70,104,58,88,120,66,94][i%7], y = H0-h;
+    out += `<path fill="#0a0920" d="M${x} ${H0}V${y}${i%3===0 ? `l${w/2} -22l${w/2} 22` : `h${w}`}V${H0}z"/>`;
+    const cols = Math.floor((w-8)/14), left = x + (w - (cols*14-6))/2;
+    for(let row=y+10; row<H0-14; row+=18)
+      for(let c=0; c<cols; c++)
+        out += `<rect class="win${Math.random()<.6?' on':''}" x="${left+c*14}" y="${row}" width="8" height="10" rx="1"/>`;
+    x += w; i++;
+  }
+  $('city').innerHTML = out;
+}
+drawCity();
+addEventListener('resize', drawCity);
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(()=>{
+  const wins = document.querySelectorAll('.win');
+  for(let n=0;n<3;n++) wins[Math.floor(Math.random()*wins.length)]?.classList.toggle('on');
+}, 700);
+
+/* music: the viewer's own song file, remembered in this browser */
+const player = new Audio();
+let muted = false, playing = false, unlocked = false;
+const startSecond = () => Math.max(0, +$('startAt').value || 0);
+function store(mode, run){
+  return new Promise((ok, fail) => {
+    const open = indexedDB.open('countdown', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('song');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => { const r = run(open.result.transaction('song', mode).objectStore('song')); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); };
+  });
+}
+function useSong(file){
+  if(player.src) URL.revokeObjectURL(player.src);
+  player.src = URL.createObjectURL(file); unlocked = false;
+  $('song').textContent = '🎵 ' + file.name; $('song').classList.remove('wait'); $('startBox').hidden = false;
+}
+// browsers only allow sound after a tap, so prepare the player on the first one
+function unlock(){
+  if(!player.src || unlocked || playing) return;
+  player.muted = true;
+  player.play().then(()=>{ unlocked = true; if(!playing) player.pause(); }).catch(()=>{});
+}
+addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+function startMusic(){
+  playing = true; $('video').hidden = false;
+  if(!player.src){ $('song').classList.add('wait'); return; }
+  if(muted) return;
+  player.currentTime = startSecond(); player.muted = false;
+  player.play().catch(()=>$('mute').classList.add('wait'));
+}
+function stopMusic(){
+  $('video').hidden = true; playing = false; player.pause();
+  $('mute').classList.remove('wait'); $('song').classList.remove('wait');
+}
+// a file that ends before the chosen part is an already trimmed clip: play all of it
+player.onloadedmetadata = () => {
+  const d = player.duration;
+  if(!isFinite(d) || (startSecond() < d - 1 && !(d < 60 && +$('endAt').value > d + 1))) return;
+  $('startAt').value = 0; $('endAt').value = Math.ceil(d);
+  $('startUnit').textContent = label(current.lang,'second',0);
+  if(playing && !muted) player.currentTime = 0;
+};
+// repeat only the chosen part of the song
+player.ontimeupdate = () => {
+  const end = +$('endAt').value;
+  if(playing && end > startSecond() && player.currentTime >= end) player.currentTime = startSecond();
+};
+$('video').onclick = () => player.pause();
+player.onended = () => { if(playing){ player.currentTime = startSecond(); player.play(); } };
+$('mute').onclick = () => {
+  if($('mute').classList.contains('wait')){ $('mute').classList.remove('wait'); muted = false; startMusic(); return; }
+  muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊';
+  if(muted) stopGroup();
+  if(playing){ if(muted) player.pause(); else startMusic(); }
+};
+$('song').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const f = $('file').files[0]; if(!f) return;
+  useSong(f);
+  store('readwrite', st => st.put(f, 'file')).catch(()=>{});
+  if(partying) startMusic(); else unlock();
+};
+$('endAt').oninput = () => { try{ localStorage.setItem('songEnd', $('endAt').value); }catch(e){} };
+$('startAt').oninput = () => {
+  $('startUnit').textContent = label(current.lang,'second',+$('startAt').value);
+  try{ localStorage.setItem('songFrom', $('startAt').value); }catch(e){}
+};
+try{ $('startAt').value = localStorage.getItem('songFrom') || 43; $('endAt').value = localStorage.getItem('songEnd') || 80; }catch(e){}
+// offline copy: use happy-new-year.mp3 if it sits in the same folder as this page
+const local = new Audio('happy-new-year.mp3');
+local.onloadedmetadata = () => {
+  if(player.src) return;
+  player.src = local.src; $('song').textContent = '🎵 happy-new-year.mp3';
+  $('song').classList.remove('wait'); $('startBox').hidden = false;
+  if(partying) startMusic();
+};
+store('readonly', st => st.get('file')).then(f => { if(f && !player.src){ useSong(f); if(partying) startMusic(); } }).catch(()=>{});
+
+/* the last ten seconds are counted out loud with the device's own voice */
+let spoken = null, voiceReady = false;
+function say(n){
+  spoken = n;
+  if(hasGroup && !muted && n !== null){
+    if(n === 10){ group.muted = false; group.currentTime = 0; group.play().catch(()=>{}); }
+    if(n === 0) player.volume = .3;
+    if(!group.paused) return;
+  }
+  if(muted || n === null || !window.speechSynthesis) return;
+  const voices = speechSynthesis.getVoices(), same = v => v.lang.replace('_','-');
+  const voice = voices.find(v => same(v)===current.lang) || voices.find(v => same(v).split('-')[0]===base(current.lang));
+  const shout = (text, pitch, rate) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = current.lang; u.pitch = pitch; u.rate = rate; u.volume = 1;
+    if(voice) u.voice = voice;
+    speechSynthesis.speak(u);
+    return u;
+  };
+  speechSynthesis.cancel();
+  // higher and faster the closer we get to midnight
+  const heat = (10-n)/10;
+  shout(`${n}!`, 1.1 + heat*.8, 1.1 + heat*.35);
+  if(n === 0){
+    // shout the greeting, with the song turned down until it is said
+    const cheer = shout(words().greet, 1.8, 1.15);
+    player.volume = .3;
+    cheer.onend = cheer.onerror = () => { player.volume = 1; };
+    setTimeout(() => { player.volume = 1; }, 4000);
+  }
+}
+// like the music, the voice needs one tap before it may speak
+function readyVoice(){
+  if(voiceReady || !window.speechSynthesis) return;
+  voiceReady = true; speechSynthesis.getVoices();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+}
+addEventListener('pointerdown', readyVoice); addEventListener('keydown', readyVoice);
+
+/* the last ten seconds: giant numbers, drum beats, shaking and early fireworks */
+let drums = null, shownSecond = null;
+function readyDrums(){
+  const A = window.AudioContext || window.webkitAudioContext;
+  if(!A) return;
+  drums ||= new A(); drums.resume();
+}
+addEventListener('pointerdown', readyDrums); addEventListener('keydown', readyDrums);
+// a clear tone that small phone and laptop speakers can play
+function beep(pitch, length){
+  if(muted || drums?.state !== 'running') return;
+  const t = drums.currentTime, o = drums.createOscillator(), v = drums.createGain();
+  o.type = 'square'; o.frequency.value = pitch;
+  v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t+length);
+  o.connect(v); v.connect(drums.destination); o.start(t); o.stop(t+length);
+}
+// a crowd: hissing roar plus lots of little "whoo" voices
+function crowd(loud, length){
+  if(muted || drums?.state !== 'running') return;
+  const t = drums.currentTime, rate = drums.sampleRate;
+  const buffer = drums.createBuffer(1, Math.ceil(rate*length), rate), data = buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i] = Math.random()*2-1;
+  const roar = drums.createBufferSource(), band = drums.createBiquadFilter(), v = drums.createGain();
+  roar.buffer = buffer; band.type = 'bandpass'; band.frequency.value = 1100; band.Q.value = .8;
+  v.gain.setValueAtTime(.001, t); v.gain.linearRampToValueAtTime(loud, t+length*.3); v.gain.linearRampToValueAtTime(.001, t+length);
+  roar.connect(band); band.connect(v); v.connect(drums.destination); roar.start(t);
+  for(let i=0;i<Math.round(loud*40);i++){
+    const o = drums.createOscillator(), g2 = drums.createGain(), at = t+Math.random()*length*.6, f = 350+Math.random()*500;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, at); o.frequency.linearRampToValueAtTime(f*1.6, at+.25); o.frequency.linearRampToValueAtTime(f*1.2, at+.5);
+    g2.gain.setValueAtTime(.001, at); g2.gain.linearRampToValueAtTime(.025, at+.1); g2.gain.linearRampToValueAtTime(.001, at+.5);
+    o.connect(g2); g2.connect(drums.destination); o.start(at); o.stop(at+.52);
+  }
+}
+function boom(n){
+  if(muted || drums?.state !== 'running') return;
+  const t = drums.currentTime, o = drums.createOscillator(), v = drums.createGain();
+  o.frequency.setValueAtTime(110 + (10-n)*14, t); o.frequency.exponentialRampToValueAtTime(40, t+.3);
+  v.gain.setValueAtTime(.7, t); v.gain.exponentialRampToValueAtTime(.001, t+.35);
+  o.connect(v); v.connect(drums.destination); o.start(t); o.stop(t+.36);
+  beep(660 + (10-n)*60, .18);
+  crowd(.06 + (10-n)*.025, .95);
+}
+function finale(left, done){
+  const n = !done && left>0 && left<=10 ? left : null;
+  $('clock').classList.toggle('hurry', !done && left<=60);
+  if(n === shownSecond) return;
+  shownSecond = n; $('finale').hidden = n === null;
+  if(n === null) return;
+  $('finale').style.setProperty('--hue', [0,10,25,40,55,140,180,215,260,300,330][n]);
+  $('finale').innerHTML = `<i></i><b>${n}</b>`;
+  if(!hasGroup || group.paused) boom(n);
+  if(n<=5){
+    document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
+  }
+  if(n<=3){
+    explode({x:W*(.15+Math.random()*.7), y:H*(.15+Math.random()*.3), hue:Math.random()*360});
+    if(!frame) frame = requestAnimationFrame(draw);
+  }
+}
+
+/* optional: countdown.mp3 next to this page, a group counting from 10 */
+const group = new Audio('countdown.mp3');
+let hasGroup = false, groupReady = false;
+group.onloadedmetadata = () => { hasGroup = true; };
+group.onended = () => { player.volume = 1; };
+function readyGroup(){
+  if(!hasGroup || groupReady || !group.paused) return;
+  groupReady = true; group.muted = true;
+  const resting = () => { group.pause(); group.currentTime = 0; group.muted = false; };
+  group.play().then(()=>{ if(group.muted) resting(); }).catch(()=>{ groupReady = false; });
+}
+addEventListener('pointerdown', readyGroup); addEventListener('keydown', readyGroup);
+function stopGroup(){ group.pause(); player.volume = 1; }
+
+/* fireworks */
+const cv = $('sky'), g = cv.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W, H, sparks = [], rockets = [], frame = null, last = 0, nextLaunch = 0;
+function size(){
+  const d = Math.min(devicePixelRatio||1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize', size); size();
+
+function launch(){
+  rockets.push({x:W*(.1+Math.random()*.8), y:H, ty:H*(.1+Math.random()*.4), hue:Math.random()*360});
+}
+function explode(r){
+  const n = calm ? 40 : 90;
+  for(let i=0;i<n;i++){
+    const a = Math.PI*2*i/n, s = Math.random()*4+1;
+    sparks.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,hue:r.hue+Math.random()*30});
+  }
+}
+function draw(t){
+  const k = Math.min((t-last)/16.7 || 1, 3); last = t;
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0,0,W,H);
+  g.globalCompositeOperation = 'lighter';
+  if(partying && t > nextLaunch){ launch(); nextLaunch = t + (calm ? 1500 : 250+Math.random()*450); }
+  rockets = rockets.filter(r=>{
+    r.y -= H/70*k;
+    g.fillStyle = `hsl(${r.hue},100%,80%)`; g.fillRect(r.x-1.5,r.y,3,8);
+    if(r.y <= r.ty){ explode(r); return false; }
+    return true;
+  });
+  sparks = sparks.filter(s=>{
+    s.x += s.vx*k; s.y += s.vy*k; s.vy += .045*k; s.vx *= .985; s.life -= .012*k;
+    if(s.life<=0) return false;
+    g.fillStyle = `hsla(${s.hue},100%,65%,${s.life})`;
+    g.beginPath(); g.arc(s.x,s.y,2.2,0,7); g.fill();
+    return true;
+  });
+  frame = requestAnimationFrame(draw);
+}
+function startShow(){ if(!frame){ nextLaunch = 0; frame = requestAnimationFrame(draw); } }
+function stopShow(){ stopMusic(); cancelAnimationFrame(frame); frame = null; sparks = []; rockets = []; g.clearRect(0,0,W,H); }
+
+const fromHash = () => [...C,...PLACES].find(c=>'#'+c.id===location.hash) || C.find(c=>c.id==='lebanon');
+addEventListener('hashchange', ()=>select(fromHash()));
+select(fromHash());
+try{
+  const timer = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));
+  timer.onmessage = tick;
+  timer.onerror = () => setInterval(tick, 250);
+}catch(e){ setInterval(tick, 250); }
+</script>
+</body>
+</html>
